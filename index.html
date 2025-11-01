@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fitness Web App</title>
+  <style>
+    /* Global Styles */
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #f5f7fa;
+      margin: 0;
+      padding: 20px;
+    }
+    header {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    .container {
+      max-width: 900px;
+      margin: auto;
+    }
+    .section {
+      background: #fff;
+      padding: 20px;
+      margin-bottom: 20px;
+      border-radius: 8px;
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+    }
+    h2 {
+      margin-top: 0;
+    }
+    /* Daily Exercises */
+    .exercises-list {
+      list-style: none;
+      padding: 0;
+    }
+    .exercises-list li {
+      padding: 10px;
+      border-bottom: 1px solid #eee;
+      display: flex;
+      align-items: center;
+    }
+    .exercises-list li:last-child {
+      border-bottom: none;
+    }
+    /* Progress Bars */
+    .progress-container {
+      display: flex;
+      justify-content: space-around;
+      margin-top: 10px;
+    }
+    .progress-bar {
+      width: 45%;
+    }
+    /* Input Styles */
+    input[type="number"],
+    input[type="text"] {
+      padding: 8px;
+      margin-right: 10px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+    }
+    button {
+      padding: 8px 12px;
+      background: #007bff;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #0056b3;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Fitness Web App</h1>
+  </header>
+  <div class="container">
+    <!-- Daily Exercises Section -->
+    <div class="section" id="exercises-section">
+      <h2>Daily Exercises (10 Exercises)</h2>
+      <ul class="exercises-list">
+        <li><input type="checkbox" class="exercise-checkbox" data-index="0"> Push-ups</li>
+        <li><input type="checkbox" class="exercise-checkbox" data-index="1"> Squats</li>
+        <li><input type="checkbox" class="exercise-checkbox" data-index="2"> Lunges</li>
+        <li><input type="checkbox" class="exercise-checkbox" data-index="3"> Plank (30 sec)</li>
+        <li><input type="checkbox" class="exercise-checkbox" data-index="4"> Jumping Jacks</li>
+        <li><input type="checkbox" class="exercise-checkbox" data-index="5"> Burpees</li>
+        <li><input type="checkbox" class="exercise-checkbox" data-index="6"> Mountain Climbers</li>
+        <li><input type="checkbox" class="exercise-checkbox" data-index="7"> Sit-ups</li>
+        <li><input type="checkbox" class="exercise-checkbox" data-index="8"> Tricep Dips</li>
+        <li><input type="checkbox" class="exercise-checkbox" data-index="9"> High Knees</li>
+      </ul>
+      <p id="streak-display">Current Exercise Streak: 0 days</p>
+    </div>
+
+    <!-- Progress Section -->
+    <div class="section" id="progress-section">
+      <h2>Weekly & Monthly Progress</h2>
+      <div class="progress-container">
+        <div class="progress-bar">
+          <label for="weekly-progress">Weekly Progress</label>
+          <progress id="weekly-progress" value="0" max="7" style="width: 100%;"></progress>
+          <p id="weekly-text">0/7 days</p>
+        </div>
+        <div class="progress-bar">
+          <label for="monthly-progress">Monthly Progress</label>
+          <progress id="monthly-progress" value="0" max="30" style="width: 100%;"></progress>
+          <p id="monthly-text">0/30 days</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Calories Intake Calculator -->
+    <div class="section" id="calories-section">
+      <h2>Calories Intake Calculator</h2>
+      <div>
+        <input type="number" id="calorie-input" placeholder="Enter calories" />
+        <button id="add-calorie">Add</button>
+      </div>
+      <p>Total Calories Today: <span id="total-calories">0</span> kcal</p>
+    </div>
+
+    <!-- Weight Recorder -->
+    <div class="section" id="weight-section">
+      <h2>Weight Recorder</h2>
+      <div>
+        <input type="number" id="weight-input" placeholder="Enter weight in kg" step="0.1" />
+        <button id="save-weight">Save Weight</button>
+      </div>
+      <ul id="weight-records"></ul>
+    </div>
+  </div>
+
+  <script>
+    // LocalStorage keys to persist data
+    const EXERCISE_STREAK_KEY = 'exerciseStreak';
+    const WEEKLY_PROGRESS_KEY = 'weeklyProgress';
+    const MONTHLY_PROGRESS_KEY = 'monthlyProgress';
+    const TOTAL_CALORIES_KEY = 'totalCalories';
+    const WEIGHT_RECORDS_KEY = 'weightRecords';
+
+    // Initialize storage if not already present
+    function initializeData() {
+      if (!localStorage.getItem(EXERCISE_STREAK_KEY)) {
+        localStorage.setItem(EXERCISE_STREAK_KEY, '0');
+      }
+      if (!localStorage.getItem(WEEKLY_PROGRESS_KEY)) {
+        localStorage.setItem(WEEKLY_PROGRESS_KEY, '0');
+      }
+      if (!localStorage.getItem(MONTHLY_PROGRESS_KEY)) {
+        localStorage.setItem(MONTHLY_PROGRESS_KEY, '0');
+      }
+      if (!localStorage.getItem(TOTAL_CALORIES_KEY)) {
+        localStorage.setItem(TOTAL_CALORIES_KEY, '0');
+      }
+      if (!localStorage.getItem(WEIGHT_RECORDS_KEY)) {
+        localStorage.setItem(WEIGHT_RECORDS_KEY, JSON.stringify([]));
+      }
+    }
+
+    // Update display for the exercise streak
+    function updateStreakDisplay() {
+      const streak = localStorage.getItem(EXERCISE_STREAK_KEY);
+      document.getElementById('streak-display').innerText = 'Current Exercise Streak: ' + streak + ' days';
+    }
+
+    // Update progress bars for weekly and monthly records
+    function updateProgressDisplay() {
+      const weekly = parseInt(localStorage.getItem(WEEKLY_PROGRESS_KEY));
+      const monthly = parseInt(localStorage.getItem(MONTHLY_PROGRESS_KEY));
+      document.getElementById('weekly-progress').value = weekly;
+      document.getElementById('weekly-text').innerText = weekly + '/7 days';
+      document.getElementById('monthly-progress').value = monthly;
+      document.getElementById('monthly-text').innerText = monthly + '/30 days';
+    }
+
+    // Handle exercise checkbox changes
+    const checkboxes = document.querySelectorAll('.exercise-checkbox');
+    checkboxes.forEach(checkbox => {
+      checkbox.addEventListener('change', () => {
+        // Check if all exercises are completed
+        const allChecked = Array.from(checkboxes).every(cb => cb.checked);
+        if (allChecked) {
+          // Update streak and progress counters
+          let streak = parseInt(localStorage.getItem(EXERCISE_STREAK_KEY));
+          streak++;
+          localStorage.setItem(EXERCISE_STREAK_KEY, streak.toString());
+
+          let weekly = parseInt(localStorage.getItem(WEEKLY_PROGRESS_KEY));
+          weekly = Math.min(weekly + 1, 7); // Cap weekly progress at 7 days
+          localStorage.setItem(WEEKLY_PROGRESS_KEY, weekly.toString());
+
+          let monthly = parseInt(localStorage.getItem(MONTHLY_PROGRESS_KEY));
+          monthly = Math.min(monthly + 1, 30); // Cap monthly progress at 30 days
+          localStorage.setItem(MONTHLY_PROGRESS_KEY, monthly.toString());
+
+          updateStreakDisplay();
+          updateProgressDisplay();
+
+          // Reset checkboxes for the next day (after a short delay)
+          setTimeout(() => {
+            checkboxes.forEach(cb => cb.checked = false);
+          }, 1000);
+        }
+      });
+    });
+
+    // Calories intake logic
+    document.getElementById('add-calorie').addEventListener('click', () => {
+      let calorieValue = parseInt(document.getElementById('calorie-input').value);
+      if (!isNaN(calorieValue)) {
+        let total = parseInt(localStorage.getItem(TOTAL_CALORIES_KEY));
+        total += calorieValue;
+        localStorage.setItem(TOTAL_CALORIES_KEY, total.toString());
+        document.getElementById('total-calories').innerText = total;
+        document.getElementById('calorie-input').value = '';
+      }
+    });
+
+    // Weight recorder logic
+    document.getElementById('save-weight').addEventListener('click', () => {
+      let weightValue = parseFloat(document.getElementById('weight-input').value);
+      if (!isNaN(weightValue)) {
+        let records = JSON.parse(localStorage.getItem(WEIGHT_RECORDS_KEY));
+        let today = new Date().toLocaleDateString();
+        records.push({ date: today, weight: weightValue });
+        localStorage.setItem(WEIGHT_RECORDS_KEY, JSON.stringify(records));
+        displayWeightRecords();
+        document.getElementById('weight-input').value = '';
+      }
+    });
+
+    function displayWeightRecords() {
+      let records = JSON.parse(localStorage.getItem(WEIGHT_RECORDS_KEY));
+      const list = document.getElementById('weight-records');
+      list.innerHTML = '';
+      records.forEach(record => {
+        let li = document.createElement('li');
+        li.textContent = record.date + ': ' + record.weight + ' kg';
+        list.appendChild(li);
+      });
+    }
+
+    // Initialize data and update displays on page load
+    initializeData();
+    updateStreakDisplay();
+    updateProgressDisplay();
+    document.getElementById('total-calories').innerText = localStorage.getItem(TOTAL_CALORIES_KEY);
+    displayWeightRecords();
+  </script>
+</body>
+</html>
